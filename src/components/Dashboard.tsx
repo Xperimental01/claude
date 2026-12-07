@@ -15,10 +15,13 @@ import StatsBar from "./StatsBar";
 import InsightsPanel from "./InsightsPanel";
 import CalendarView from "./CalendarView";
 import TrendingPanel from "./TrendingPanel";
+import OpportunitiesView from "./OpportunitiesView";
 import Sidebar, { ViewMode } from "./Sidebar";
 import Countdown from "./Countdown";
 import ChatAssistant from "./ChatAssistant";
 import LiveStatusBar from "./LiveStatusBar";
+import { actionableOpportunities } from "@/lib/opportunities-data";
+import { daysUntilDeadline } from "@/types/opportunity";
 import { useSavedEvents } from "@/hooks/useSavedEvents";
 import { useLiveEvents } from "@/hooks/useLiveEvents";
 import { useNotifications, describeChange } from "@/hooks/useNotifications";
@@ -80,6 +83,16 @@ export default function Dashboard() {
       notify(title, body, c.eventId);
     }
   }, [changes, permission, notify]);
+
+  // Opportunities closing within a week. Surfaced as a sidebar badge because a
+  // missed application deadline cannot be recovered.
+  const urgentCount = useMemo(() => {
+    const now = new Date();
+    return actionableOpportunities().filter((o) => {
+      const d = daysUntilDeadline(o, now);
+      return d !== null && d >= 0 && d <= 7;
+    }).length;
+  }, []);
 
   const allUpcoming = useMemo(() => getUpcomingEvents(ALL_EVENTS), []);
   const liveCount = useMemo(
@@ -198,6 +211,7 @@ export default function Dashboard() {
           setSelectedCategory={setSelectedCategory}
           categoryCounts={categoryCounts}
           savedCount={savedCount}
+          urgentCount={urgentCount}
           liveCount={liveCount}
           sampleCount={sampleCount}
           open={navOpen}
@@ -276,7 +290,9 @@ export default function Dashboard() {
 
           <StatsBar events={filteredEvents} savedCount={savedCount} />
 
-          {view === "trending" ? (
+          {view === "opportunities" ? (
+            <OpportunitiesView />
+          ) : view === "trending" ? (
             <TrendingPanel
               events={allUpcoming}
               onSelectTag={(tag) => {

@@ -2,7 +2,13 @@
 import Link from "next/link";
 import { CATEGORY_META, CATEGORY_GROUPS, categoriesInGroup } from "@/types/event";
 
-export type ViewMode = "discover" | "trending" | "calendar" | "insights" | "saved";
+export type ViewMode =
+  | "discover"
+  | "opportunities"
+  | "trending"
+  | "calendar"
+  | "insights"
+  | "saved";
 
 export interface SidebarProps {
   view: ViewMode;
@@ -11,6 +17,8 @@ export interface SidebarProps {
   setSelectedCategory: (c: string) => void;
   categoryCounts: Record<string, number>;
   savedCount: number;
+  /** Opportunities closing within 7 days. Drives the alert badge. */
+  urgentCount: number;
   liveCount: number;
   sampleCount: number;
   open: boolean;
@@ -19,6 +27,12 @@ export interface SidebarProps {
 
 const NAV: Array<{ id: ViewMode; label: string; icon: string; hint: string }> = [
   { id: "discover", label: "Discover", icon: "🧭", hint: "Browse every tracked event" },
+  {
+    id: "opportunities",
+    label: "Opportunities",
+    icon: "🏆",
+    hint: "Hackathons, grants, credits and fellowships with application deadlines",
+  },
   { id: "trending", label: "Trending", icon: "🔥", hint: "Hot topics and scarce tickets" },
   { id: "calendar", label: "Calendar", icon: "📅", hint: "Month grid view" },
   { id: "insights", label: "Insights", icon: "📊", hint: "Breakdowns and charts" },
@@ -32,6 +46,7 @@ export default function Sidebar({
   setSelectedCategory,
   categoryCounts,
   savedCount,
+  urgentCount,
   liveCount,
   sampleCount,
   open,
@@ -83,6 +98,17 @@ export default function Sidebar({
                         }`}
                       >
                         {savedCount}
+                      </span>
+                    )}
+                    {/* Imminent deadlines are the one thing worth interrupting for. */}
+                    {item.id === "opportunities" && urgentCount > 0 && (
+                      <span
+                        title={`${urgentCount} closing within 7 days`}
+                        className={`animate-pulse rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+                          active ? "bg-white/25 text-white" : "bg-red-100 text-red-700"
+                        }`}
+                      >
+                        {urgentCount}
                       </span>
                     )}
                   </button>
